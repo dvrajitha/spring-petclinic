@@ -25,6 +25,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.samples.petclinic.owner.PetTypeRepository;
+import org.springframework.samples.petclinic.search.QueryInterpreter;
 
 /**
  * Wires the AI features. Without {@code petclinic.ai.enabled=true} no client is created
@@ -38,6 +40,13 @@ public class AiConfiguration {
 	@ConditionalOnProperty(name = "petclinic.ai.enabled", havingValue = "true")
 	AnthropicClient anthropicClient() {
 		return AnthropicOkHttpClient.fromEnv();
+	}
+
+	@Bean
+	@ConditionalOnProperty(name = "petclinic.ai.enabled", havingValue = "true")
+	QueryInterpreter queryInterpreter(AnthropicClient anthropicClient, AiProperties properties,
+			PetTypeRepository petTypes, Clock clock) {
+		return new ClaudeQueryInterpreter(anthropicClient, properties, petTypes, clock);
 	}
 
 	@Bean
