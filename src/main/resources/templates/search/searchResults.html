@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+
+<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'search')}">
+
+<body>
+
+  <h2 th:text="#{nlSearch}">Smart Search</h2>
+
+  <form th:action="@{/search}" method="get" class="mb-3" id="search-form">
+    <div class="input-group">
+      <input class="form-control" type="text" name="q" th:value="${q}" maxlength="300"
+        th:placeholder="#{nlSearch.placeholder}" />
+      <button type="submit" class="btn btn-primary" th:text="#{nlSearch.submit}">Search</button>
+    </div>
+  </form>
+
+  <div th:if="${error}" class="alert alert-danger" th:text="#{${error}}">Error</div>
+
+  <div th:unless="${error}">
+    <p th:if="${fallback}" class="alert alert-warning" th:text="#{${fallbackReason}}">Fallback</p>
+
+    <p th:if="${!fallback and !criteria.isEmpty()}" id="interpreted-as">
+      <strong th:text="#{nlSearch.interpretedAs}">Interpreted as</strong>
+      <span th:each="entry, stat : ${criteria}">
+        <span class="badge text-bg-secondary">
+          <span th:text="#{${entry.key}}">label</span>
+          <span th:text="${entry.value}">value</span>
+        </span>
+      </span>
+    </p>
+
+    <p th:if="${!ignored.isEmpty()}" class="text-muted">
+      <span th:text="#{nlSearch.ignored}">Ignored</span>
+      <span th:text="${#strings.listJoin(ignored, ', ')}">values</span>
+    </p>
+
+    <p th:if="${results.isEmpty()}" th:text="#{nlSearch.noResults}">No results</p>
+
+    <div th:unless="${results.isEmpty()}">
+      <p th:if="${hasPetFilters}" class="text-muted" th:text="#{nlSearch.matchedHint}">Hint</p>
+
+      <table id="search-results" class="table table-striped">
+        <thead>
+          <tr>
+            <th th:text="#{name}" style="width: 150px;">Name</th>
+            <th th:text="#{address}" style="width: 200px;">Address</th>
+            <th th:text="#{city}">City</th>
+            <th th:text="#{telephone}" style="width: 120px">Telephone</th>
+            <th th:text="#{pets}">Pets</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="result : ${results}" th:with="owner=${result.owner}">
+            <td>
+              <a th:href="@{/owners/__${owner.id}__}" th:text="${owner.firstName + ' ' + owner.lastName}"></a>
+            </td>
+            <td th:text="${owner.address}"></td>
+            <td th:text="${owner.city}"></td>
+            <td th:text="${owner.telephone}"></td>
+            <td>
+              <th:block th:each="pet, stat : ${owner.pets}">
+                <strong th:if="${result.isMatched(pet)}" class="matched-pet" th:text="${pet.name}"></strong>
+                <span th:unless="${result.isMatched(pet)}" th:text="${pet.name}"></span>
+                <span th:unless="${stat.last}" th:text="','"></span>
+              </th:block>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div th:if="${totalPages > 1}">
+        <span th:text="#{pages}">Pages:</span>
+        <span th:each="i : ${#numbers.sequence(1, totalPages)}">
+          <a th:if="${currentPage != i}" th:href="@{/search(q=${q},page=${i})}" th:text="${i}"></a>
+          <span th:unless="${currentPage != i}" th:text="${i}"></span>
+        </span>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>

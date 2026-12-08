@@ -50,3 +50,7 @@ _site/
 ### JMeter ###
 jmeter.log
 *.jtl
+
+# Local worktrees and agent workspaces
+.claude/worktrees/
+.superpowers/
