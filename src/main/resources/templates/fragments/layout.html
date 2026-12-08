@@ -48,6 +48,11 @@
             <span th:text="#{findOwners}">Find owners</span>
           </li>
 
+          <li th:replace="~{::menuItem ('/search','search','smart search','comments',#{nlSearch})}">
+            <span class="fa fa-comments" aria-hidden="true"></span>
+            <span th:text="#{nlSearch}">Smart Search</span>
+          </li>
+
           <li th:replace="~{::menuItem ('/vets.html','vets','veterinarians','th-list',#{vets})}">
             <span class="fa fa-th-list" aria-hidden="true"></span>
             <span th:text="#{vets}">Veterinarians</span>
