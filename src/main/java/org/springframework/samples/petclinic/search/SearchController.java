@@ -66,16 +66,26 @@ class SearchController {
 		}
 
 		InterpretedQuery interpreted = interpret(query);
-		boolean fallback = (interpreted == null);
+		// No interpreter, a failure, or no usable filters: fall back to a name search
+		// rather than listing every owner as if it were a smart-search result.
+		String fallbackReason = null;
+		if (interpreted == null) {
+			fallbackReason = "nlSearch.fallback";
+		}
+		else if (interpreted.criteria().isEmpty()) {
+			fallbackReason = "nlSearch.notUnderstood";
+		}
+		boolean fallback = (fallbackReason != null);
 		PetSearchCriteria criteria = fallback ? PetSearchCriteria.byOwnerName(query) : interpreted.criteria();
 
 		int currentPage = Math.max(page, 1);
 		Page<OwnerSearchResult> results = ownerSearch.search(criteria, PageRequest.of(currentPage - 1, PAGE_SIZE));
 
 		model.addAttribute("fallback", fallback);
+		model.addAttribute("fallbackReason", fallbackReason);
 		model.addAttribute("criteria", fallback ? Map.of() : criteria.labelledValues());
 		model.addAttribute("hasPetFilters", criteria.hasPetFilters());
-		model.addAttribute("ignored", fallback ? List.of() : interpreted.ignored());
+		model.addAttribute("ignored", (interpreted != null) ? interpreted.ignored() : List.of());
 		model.addAttribute("results", results.getContent());
 		model.addAttribute("currentPage", currentPage);
 		model.addAttribute("totalPages", results.getTotalPages());

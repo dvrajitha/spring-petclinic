@@ -17,7 +17,7 @@
   <div th:if="${error}" class="alert alert-danger" th:text="#{${error}}">Error</div>
 
   <div th:unless="${error}">
-    <p th:if="${fallback}" class="alert alert-warning" th:text="#{nlSearch.fallback}">Fallback</p>
+    <p th:if="${fallback}" class="alert alert-warning" th:text="#{${fallbackReason}}">Fallback</p>
 
     <p th:if="${!fallback and !criteria.isEmpty()}" id="interpreted-as">
       <strong th:text="#{nlSearch.interpretedAs}">Interpreted as</strong>
@@ -29,7 +29,7 @@
       </span>
     </p>
 
-    <p th:if="${!fallback and !ignored.isEmpty()}" class="text-muted">
+    <p th:if="${!ignored.isEmpty()}" class="text-muted">
       <span th:text="#{nlSearch.ignored}">Ignored</span>
       <span th:text="${#strings.listJoin(ignored, ', ')}">values</span>
     </p>

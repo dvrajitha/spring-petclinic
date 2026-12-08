@@ -108,6 +108,26 @@ class SearchControllerTests {
 	}
 
 	@Test
+	void emptyInterpretationFallsBackToNameSearch() throws Exception {
+		given(interpreter.interpret("puppies"))
+			.willReturn(new InterpretedQuery(PetSearchCriteria.empty(), List.of("petType=puppy")));
+		mockMvc.perform(get("/search").param("q", "puppies"))
+			.andExpect(status().isOk())
+			.andExpect(model().attribute("fallback", true))
+			.andExpect(model().attribute("fallbackReason", "nlSearch.notUnderstood"))
+			.andExpect(model().attribute("ignored", List.of("petType=puppy")))
+			.andExpect(content().string(containsString("petType=puppy")));
+		verify(ownerSearch).search(eq(PetSearchCriteria.byOwnerName("puppies")), any());
+	}
+
+	@Test
+	void unavailableInterpreterGivesUnavailableReason() throws Exception {
+		given(interpreter.interpret("dogs")).willThrow(new QueryInterpretationException("down"));
+		mockMvc.perform(get("/search").param("q", "dogs"))
+			.andExpect(model().attribute("fallbackReason", "nlSearch.fallback"));
+	}
+
+	@Test
 	void matchedPetIsHighlighted() throws Exception {
 		given(interpreter.interpret("dogs")).willReturn(new InterpretedQuery(
 				new PetSearchCriteria(null, null, null, "dog", null, null, null, null, null), List.of()));

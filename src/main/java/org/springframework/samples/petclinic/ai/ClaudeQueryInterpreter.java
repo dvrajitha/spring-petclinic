@@ -17,7 +17,9 @@ package org.springframework.samples.petclinic.ai;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.errors.AnthropicException;
@@ -44,6 +46,8 @@ public class ClaudeQueryInterpreter implements QueryInterpreter {
 
 	private static final long MAX_TOKENS = 4096L;
 
+	private static final int CACHE_SIZE = 200;
+
 	private static final String SYSTEM_PROMPT = """
 			You translate a veterinary clinic receptionist's search request into search filters.
 			Today is %s. Known pet types: %s.
@@ -62,6 +66,21 @@ public class ClaudeQueryInterpreter implements QueryInterpreter {
 
 	private final Clock clock;
 
+	/**
+	 * Successful interpretations, keyed by today's date and the query. Paging through
+	 * results re-sends the query; the cache keeps every page on the same filters without
+	 * a new model call. The date in the key keeps relative dates ("last 30 days")
+	 * correct.
+	 */
+	private final Map<String, InterpretedQuery> cache = new LinkedHashMap<>(16, 0.75f, true) {
+
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<String, InterpretedQuery> eldest) {
+			return size() > CACHE_SIZE;
+		}
+
+	};
+
 	public ClaudeQueryInterpreter(AnthropicClient client, AiProperties properties, PetTypeRepository petTypes,
 			Clock clock) {
 		this.client = client;
@@ -72,6 +91,21 @@ public class ClaudeQueryInterpreter implements QueryInterpreter {
 
 	@Override
 	public InterpretedQuery interpret(String query) {
+		String key = LocalDate.now(clock) + "|" + query;
+		synchronized (cache) {
+			InterpretedQuery cached = cache.get(key);
+			if (cached != null) {
+				return cached;
+			}
+		}
+		InterpretedQuery result = callClaude(query);
+		synchronized (cache) {
+			cache.put(key, result);
+		}
+		return result;
+	}
+
+	private InterpretedQuery callClaude(String query) {
 		List<String> petTypeNames = petTypes.findPetTypes().stream().map(PetType::getName).toList();
 		ExtractedFilters filters;
 		try {
