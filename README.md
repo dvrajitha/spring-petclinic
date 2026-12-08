@@ -40,6 +40,23 @@ You can then access the Petclinic at <http://localhost:8080/>.
 You can, of course, run Petclinic in your favorite IDE.
 See below for more details.
 
+## Smart search (AI)
+
+The **Smart Search** page (`/search`) takes a plain-English question, such as
+"dogs in Madison that had a rabies shot", and shows the matching owners with the pets that matched in bold.
+Claude only translates the question into typed search filters (structured outputs); the app runs the query itself.
+
+AI is off by default. Without it, Smart Search works as a name search. To switch it on:
+
+```bash
+export ANTHROPIC_API_KEY=...   # from the Claude Console
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--petclinic.ai.enabled=true
+```
+
+Settings live under `petclinic.ai.*` in `application.properties` (model, effort). Each search is one API call
+and costs a fraction of a cent. The live checks in `ClaudeQueryInterpreterLiveTests` run only when
+`ANTHROPIC_API_KEY` is set.
+
 ## Building a Container
 
 There is no `Dockerfile` in this project. You can build a container image (if you have a docker daemon) using the Spring Boot build plugin:
